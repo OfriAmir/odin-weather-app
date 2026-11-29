@@ -1,7 +1,15 @@
 async function getWeatherDataFromAPI(url){
-    const response = await fetch(url)
-    const weatherData = response.json()
-    return weatherData
+    try {
+        const response = await fetch(url)
+        if (!response.ok) {
+            throw Error(`Error status ${response.status}`)
+        }
+        const weatherData = response.json()
+        return weatherData
+    } catch (error){
+        console.error(error)
+    }
+
 }
 
 
@@ -63,7 +71,7 @@ async function getWeather(obj){
     const queryUrl = createQueryUrl(obj.location, obj.date1, `unitGroup=${obj.unitSystem}`, "includes=hours,days")
     const weatherData = await getWeatherDataFromAPI(queryUrl)
     const desirableData = filterDesirableWeatherData(weatherData, obj.additionalConditions)
-    // console.log(desirableData)
+    console.log(desirableData)
     return desirableData
 }
 

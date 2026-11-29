@@ -79,7 +79,7 @@ h1 {
     
 }
 
-.temp{
+.current-conditions-div .temp{
     margin-left: 1.5em;
 }
 
@@ -140,7 +140,7 @@ h1 {
     background-image: url(images/clouds.png);
 }
 
-.menu-icon {
+.weather-card>.menu-icon {
     grid-column: 1 / 3;
     background-repeat: no-repeat;
     background-size: 15%;
@@ -150,7 +150,7 @@ h1 {
     /* height: 10%; */
 }
 
-.extension-div {
+.hours-ul {
     margin: 4px;
     background-color: rgb(255, 241, 223, 0.5);
     border-radius: 15px;
@@ -163,6 +163,25 @@ h1 {
     /* font-size: 0.2rem; */
 }
 
+.hour-line-wrapper {
+    display:grid;
+    grid-template-columns: min-content max-content 1fr min-content;
+    gap: 5%;
+    
+}
+
+.hour-line-wrapper *:not(.menu-icon){
+    align-self: center;
+}
+.hour-line-wrapper .menu-icon {
+
+    width: 20px;
+
+    background-repeat: no-repeat;
+    background-size: cover;
+    /* background-position: center; */
+    background-image: url(images/menu-down.svg);
+}
 
 
 :modal {

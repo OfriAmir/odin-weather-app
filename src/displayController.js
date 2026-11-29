@@ -10,6 +10,12 @@ import menuDownImg from "./images/menu-down.svg"
 import menuUpImg from "./images/menu-up.svg"
 import rainImg from "./images/rain.png"
 import cloudySunnyImg from "./images/cloudy-sunny.png"
+import sunImg from "./images/sun.png"
+import snowImg from "./images/snow.png"
+import stormImg from "./images/storm.png"
+import cloudyImg from "./images/clouds.png"
+import windImg from "./images/wind.png"
+import fogImg from "./images/fog.png"
 
 export default function displayController() {
     const params = (() => {
@@ -23,11 +29,18 @@ export default function displayController() {
     let weather = null
     let menusCache = {
         day1Menu: {
-            self: "closed",
+            isOpen: false,
+            hasOpenHourMenu: null,
+            lastHourLine: null,
+            lastMenuIconRef: null,
+            lastAdditionalConditionsUlRef: null,
             hoursMenus: []
         },
         day2Menu: {
-            self: "closed",
+            isOpen: "closed",
+            hasOpenHourMenu: null,
+            lastMenuIconRef: null,
+            lastAdditionalConditionsUlRef: null,
             hoursMenus: []
         }
     }
@@ -38,11 +51,48 @@ export default function displayController() {
 
     let refs = {
         body: document.querySelector("body"),
-        dialog: document.querySelector(".change-param-dialog"),
         changeParamBtn: document.querySelector(".change-param-btn"),
         getWeatherBtn: document.querySelector(".get-weather-btn"),
+        currentConditionsDiv: document.querySelector(".current-conditions-div"),
         weatherCards: [...document.querySelectorAll(".weather-card")],
-        extensionDivs: [...document.querySelectorAll(".extension-div")]
+        hourWrappers: [...document.querySelectorAll(".hours-ul")],
+        dialog: document.querySelector(".change-param-dialog"),
+    }
+    
+    refs.currentConditionsDiv.datetime = refs.currentConditionsDiv.querySelector(".datetime")
+    refs.currentConditionsDiv.location = refs.currentConditionsDiv.querySelector(".location")
+    refs.currentConditionsDiv.temp = refs.currentConditionsDiv.querySelector(".temp")
+    refs.currentConditionsDiv.weatherIcon = refs.currentConditionsDiv.querySelector(".weather-icon")
+    refs.currentConditionsDiv.additionalConditionsUl = refs.currentConditionsDiv.querySelector(".additional-conditions-ul")
+    refs.currentConditionsDiv.additionalConditionsLis = []
+
+
+
+
+    refs.weatherCards[0].menuBtn = refs.weatherCards[0].querySelector(".menu-icon")
+    refs.weatherCards[1].menuBtn = refs.weatherCards[1].querySelector(".menu-icon")
+
+    refs.hourWrappers[0].hourlines = [...refs.hourWrappers[0].querySelectorAll(".hour-line")]
+    refs.hourWrappers[1].hourlines = [...refs.hourWrappers[1].querySelectorAll(".hour-line")]
+
+    for (let line of [...refs.hourWrappers[0].hourlines, ...refs.hourWrappers[1].hourlines]){
+        line["datetime"] = line.querySelector(".datetime");
+        line["temp"] = line.querySelector(".temp");
+        // line["weatherIcon"] = line.querySelector(".weather-icon");
+        line["additionalConditionsUl"] = line.querySelector(".additional-conditions-ul")
+        line["additionalConditionsLis"] = [];
+
+        //additional configurations cause I'm too lazy to write it on the html
+        line["additionalConditionsUl"].setAttribute("hidden", "")
+    }
+
+
+    for (let wrapper of refs.weatherCards){
+        wrapper["datetime"] = wrapper.querySelector(".datetime");
+        wrapper["temp"] = wrapper.querySelector(".temp");
+        wrapper["weatherIcon"] = wrapper.querySelector(".weather-icon");
+        wrapper["additionalConditionsUl"] = wrapper.querySelector(".additional-conditions-ul")
+        wrapper["additionalConditionsLis"] = [];
     }
 
     refs.dialog.form = refs.dialog.querySelector(".change-param-form")
@@ -53,16 +103,6 @@ export default function displayController() {
     refs.dialog.additionalConditionsInputs = [...document.querySelectorAll("#additional-conditions-fieldset input")]
     refs.dialog.cancelBtn = refs.dialog.querySelector("button[type=button]")
     refs.dialog.SubmitBtn = refs.dialog.querySelector("button[type=cancel]")
-    
-    refs.weatherCards[0].menuBtn = refs.weatherCards[0].querySelector(".menu-icon")
-    refs.weatherCards[1].menuBtn = refs.weatherCards[1].querySelector(".menu-icon")
-    for (let card of refs.weatherCards){
-        card["date"] = card.querySelector(".date");
-        card["temp"] = card.querySelector(".temp");
-        card["weatherIcon"] = card.querySelector(".weather-icon");
-        card["additionalConditionsUl"] = card.querySelector(".additional-conditions-ul")
-        card["additionalConditionsLis"] = [];
-    }
 
 
 
@@ -83,34 +123,124 @@ export default function displayController() {
     }
     
     function displayWeather() {
-        refs.weatherCards.forEach((card, index) => {
-            console.log(card.date)
-            card.date.textContent = weather.days[index].datetime
-            card.temp.textContent = weather.days[index].temp
-            const icon = weather.days[index].icon
-            if (icon === "rain"){
-                card.weatherIcon.style.backgroundImage = `url(${rainImg})`
-            } else if (icon === "partly-cloudy-day") {
-                card.weatherIcon.style.backgroundImage = `url(${cloudySunnyImg})`
+        class Display {
+
+            // constructor(wrapperElem){
+            //     this.elem = wrapperElem
+            // }
+
+            static location(wrapperElem, data){
+                wrapperElem.location.textContent = data.location
             }
-            const lis = [...card.additionalConditionsUl.children]
-            console.log(lis)
-            if (lis) {
-                lis.forEach(li => li.remove())
+
+            static datetime(wrapperElem, data){
+                wrapperElem.datetime.textContent = data.datetime
             }
-            const allConditionsKeys = Object.keys(weather.days[index])
-            const additionalConditionsKeys = allConditionsKeys.filter(key => {
-                if (!(key === "datetime" || key === "temp" || key === "icon" || key === "hours")){
-                    return true
+
+            static temp(wrapperElem, data){
+                const temp = Math.round(+data.temp)
+                if (params.unitSystem === "metric"){
+                    wrapperElem.temp.textContent = `${temp}℃`
+                } else if (params.unitSystem === "us"){
+                    wrapperElem.temp.textContent = `${temp}℉`
                 }
+            }
+
+            static icon(wrapperElem, data){
+                const icon = data.icon
+                if (icon === "rain"){
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${rainImg})`
+                } else if (icon === "partly-cloudy-day") {
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${cloudySunnyImg})`
+                } else if (icon === "clear-day") {
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${sunImg})`
+                } else if (icon === "snow" || icon === "snow-showers-day" || icon === "snow-showers-night") {
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${snowImg})`
+                } else if (icon === "thunder-rain" || icon === "thunder-showers-day" || icon === "thunder-showers-night") {
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${stormImg})`
+                } else if (icon === "cloudy") {
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${cloudyImg})`
+                } else if (icon === "wind"){
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${windImg})`
+                } else if (icon === "fog"){
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${fogImg})`
+                }
+            }
+
+            static additionalConditions(wrapperElem, data){
+                const lis = [...wrapperElem.additionalConditionsUl.children]
+                if (lis) {
+                    lis.forEach(li => li.remove())
+                }
+                const allConditionsKeys = Object.keys(data)
+                const additionalConditionsKeys = allConditionsKeys.filter(key => {
+                    if (!(key === "datetime" || key === "temp" || key === "icon" || key === "hours")){
+                        return true
+                    }
+                })
+                additionalConditionsKeys.forEach(key => {
+                    const li = document.createElement("li")
+                    li.classList.add("additional-condition")
+                    let conditionName
+                    let percentage = ""
+                    if (key === "precipprob") {
+                        conditionName = "Precipitation Prob."
+                        percentage = "%"
+                    } else if (key === "humidity") {
+                        conditionName = key
+                    } else if (key === "tempmax") {
+                        conditionName = "Max Temp."
+                    } else if (key === "tempmin") {
+                        conditionName = "Min Temp."
+                    }
+                    li.textContent = `${conditionName} : ${data[key]}${percentage}`
+                    wrapperElem.additionalConditionsUl.appendChild(li)
+                })
+            }
+
+
+        }
+        // function basicDisplayLoop(wrapperElem) {
+
+        // }
+        const displayCurrentConditions = () => {
+            const wrapper = refs.currentConditionsDiv
+            const data = weather.currentConditions
+            Display.location(wrapper, weather)
+            Display.datetime(wrapper, data)
+            Display.temp(wrapper, data)
+            Display.icon(wrapper, data)
+            Display.additionalConditions(wrapper, data)
+        }
+
+        const displayCards = () => {
+            refs.weatherCards.forEach((card, index) => {
+                const data = weather.days[index]
+                Display.datetime(card, data)
+                Display.temp(card, data)
+                Display.icon(card, data)
+                Display.additionalConditions(card, data)
             })
-            additionalConditionsKeys.forEach(key => {
-                const li = document.createElement("li")
-                li.classList.add("additional-condition")
-                li.textContent = weather.days[index][key]
-                card.additionalConditionsUl.appendChild(li)
+        }
+
+        const displayHours = () => {
+            refs.hourWrappers.forEach((wrapper, indexDay) => {
+                wrapper.hourlines.forEach((line, indexHour) => {
+                    const data = weather.days[indexDay].hours[indexHour]
+                    Display.datetime(line, data)
+                    Display.temp(line, data)
+                    Display.additionalConditions(line, data)
+                })
             })
-        })
+        }
+
+
+        displayCurrentConditions()
+        displayCards()
+        displayHours()
+        // const displayCurrentConditions = (() => {
+
+        // })()
     }
 
 
@@ -135,10 +265,10 @@ export default function displayController() {
             displayWeather()
 
         })
-
         refs.getWeatherBtn.addEventListener("click", async () => {
             weather = await getWeather(params)
             displayWeather()
+            
         })
 
         refs.dialog.includeDatesInput.addEventListener("change", () => {
@@ -155,27 +285,58 @@ export default function displayController() {
         })
 
         refs.weatherCards[0].menuBtn.addEventListener("click", () => {
-            if (menusCache.day1Menu.self === "closed"){
-                menusCache.day1Menu.self = "opened"
+            if (!menusCache.day2Menu.isOpen){
+                menusCache.day2Menu.isOpen = true
                 refs.weatherCards[0].menuBtn.style.backgroundImage = `url(${menuUpImg})`
-                refs.extensionDivs[0].removeAttribute("hidden")
-            } else if (menusCache.day1Menu.self === "opened"){
-                menusCache.day1Menu.self = "closed"
+                refs.hourWrappers[0].removeAttribute("hidden")
+            } else {
+                menusCache.day2Menu.isOpen = false
                 refs.weatherCards[0].menuBtn.style.backgroundImage = `url(${menuDownImg})`
-                refs.extensionDivs[0].setAttribute("hidden", "")
+                refs.hourWrappers[0].setAttribute("hidden", "")
             }
         })
 
         refs.weatherCards[1].menuBtn.addEventListener("click", () => {
-            if (menusCache.day2Menu.self === "closed"){
-                menusCache.day2Menu.self = "opened"
+            if (!menusCache.day2Menu.isOpen){
+                menusCache.day2Menu.isOpen = true
                 refs.weatherCards[1].menuBtn.style.backgroundImage = `url(${menuUpImg})`
-                refs.extensionDivs[1].removeAttribute("hidden")
-            } else if (menusCache.day2Menu.self === "opened"){
-                menusCache.day2Menu.self = "closed"
+                refs.hourWrappers[1].removeAttribute("hidden")
+            } else {
+                menusCache.day2Menu.isOpen = false
                 refs.weatherCards[1].menuBtn.style.backgroundImage = `url(${menuDownImg})`
-                refs.extensionDivs[1].setAttribute("hidden", "")
+                refs.hourWrappers[1].setAttribute("hidden", "")
             }
+        })
+        refs.hourWrappers.forEach(wrapper => {
+            wrapper.addEventListener("click", (e) => {
+                const hourLine = e.target.closest(".hour-line")
+                if (hourLine){
+                    const menuIcon = hourLine.querySelector(".menu-icon")
+                    const additionalConditionsUl = hourLine.querySelector(".additional-conditions-ul")
+                    if (!menusCache.day2Menu.hasOpenHourMenu){
+                        menusCache.day2Menu.hasOpenHourMenu = true
+                        menuIcon.style.backgroundImage = `url(${menuUpImg})`
+                        additionalConditionsUl.removeAttribute("hidden")
+                        menusCache.day2Menu.lastMenuIconRef = menuIcon
+                        menusCache.day2Menu.lastAdditionalConditionsUlRef = additionalConditionsUl
+                        menusCache.day2Menu.lastHourLine = hourLine
+                    } else {
+                        if (hourLine === menusCache.day2Menu.lastHourLine) {
+                            menusCache.day2Menu.hasOpenHourMenu = false
+                            menuIcon.style.backgroundImage = `url(${menuDownImg})`
+                            additionalConditionsUl.setAttribute("hidden", "")                            
+                        } else {
+                            menusCache.day2Menu.lastMenuIconRef.style.backgroundImage = `url(${menuDownImg})`
+                            menusCache.day2Menu.lastAdditionalConditionsUlRef.setAttribute("hidden", "")
+                            menuIcon.style.backgroundImage = `url(${menuUpImg})`
+                            additionalConditionsUl.removeAttribute("hidden")
+                            menusCache.day2Menu.lastMenuIconRef = menuIcon
+                            menusCache.day2Menu.lastAdditionalConditionsUlRef = additionalConditionsUl
+                            menusCache.day2Menu.lastHourLine = hourLine                            
+                        }
+                    }
+                }
+            })
         })
     })() 
     return {params}
