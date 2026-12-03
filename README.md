@@ -1,2 +1,4 @@
 # web-template1
-A template for a website with HTML, CSS, JS, package.json, webpack.configuration.js, .gitignore and maybe more...
+A weather app made with javascript, css and html.
+
+Live preview: https://ofriamir.github.io/odin-weather-app
