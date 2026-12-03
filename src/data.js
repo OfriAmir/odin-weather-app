@@ -34,7 +34,8 @@ function getDefaultConditionsObj(target) {
     }
 }
 function filterDesirableWeatherData(weatherData, additionalConditions = []){
-    const location = weatherData.address
+    console.log(weatherData)
+    const location = weatherData.resolvedAddress
     let currentConditions = getDefaultConditionsObj(weatherData.currentConditions)
     for (let condition of additionalConditions){
         if (Object.hasOwn(weatherData.currentConditions, condition)){

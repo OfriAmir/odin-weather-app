@@ -181,10 +181,10 @@
     </main>
     <dialog class="change-param-dialog">
         <form action="#" class="change-param-form">
-            <label for="location">type your location:</label>
-            <div><input type="text" id="location"><button>hi</button></div>
+            <label for="location">*type your location:</label>
+            <div><input type="text" id="location" required><button type="button" class="get-user-location-btn">hi</button></div>
             <div>
-                <input type="checkbox" id="include-dates">
+                <input type="checkbox" id="include-dates" disabled>
                 <label for="include-dates">Include dates</label>
             </div>
             <label for="date1">From:</label>
@@ -208,8 +208,8 @@
                 <label for="tempmin">Min Temp.</label>
             </fieldset>
             <div class="btns-wrapper">
-                <button type="button">Cancel</button>
-                <button type="submit">Submit</button>
+                <button type="button" class="cancel-btn">Cancel</button>
+                <button type="submit" class="submit-btn">Submit</button>
             </div>
         </form>
     </dialog>

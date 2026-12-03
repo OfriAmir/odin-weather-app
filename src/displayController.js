@@ -8,7 +8,7 @@ import { getWeather } from "./data.js"
 // console.log(images.keys())
 import menuDownImg from "./images/menu-down.svg"
 import menuUpImg from "./images/menu-up.svg"
-import rainImg from "./images/rain.png"
+// import rainImg from "./images/rain.png"
 import cloudySunnyImg from "./images/cloudy-sunny.png"
 import sunImg from "./images/sun.png"
 import snowImg from "./images/snow.png"
@@ -24,7 +24,8 @@ export default function displayController() {
         let date1 = null
         let unitSystem = "metric"
         let additionalConditions = ["precipprob"]
-        return {location, IncludeDate, date1, unitSystem, additionalConditions, }
+        
+        return {location, IncludeDate, date1, unitSystem, additionalConditions,}
     })()
     let weather = null
     let menusCache = {
@@ -44,10 +45,17 @@ export default function displayController() {
             hoursMenus: []
         }
     }
+
+    const daysArr = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
     for (let i=0; i<24; i++){
         menusCache.day1Menu.hoursMenus.push("closed")
         menusCache.day2Menu.hoursMenus.push("closed")
     }
+
+    let userLocation = null
+
+
 
     let refs = {
         body: document.querySelector("body"),
@@ -97,12 +105,13 @@ export default function displayController() {
 
     refs.dialog.form = refs.dialog.querySelector(".change-param-form")
     refs.dialog.locationInput = document.getElementById("location")
+    refs.dialog.getUserLocationBtn = refs.dialog.querySelector(".get-user-location-btn")
     refs.dialog.includeDatesInput = document.getElementById("include-dates")
     refs.dialog.date1Input = document.getElementById("date1")
     refs.dialog.unitsInputs = [...document.querySelectorAll("#unit-system-fieldset input")]
     refs.dialog.additionalConditionsInputs = [...document.querySelectorAll("#additional-conditions-fieldset input")]
-    refs.dialog.cancelBtn = refs.dialog.querySelector("button[type=button]")
-    refs.dialog.SubmitBtn = refs.dialog.querySelector("button[type=cancel]")
+    refs.dialog.cancelBtn = refs.dialog.querySelector(".cancel-btn")
+    refs.dialog.SubmitBtn = refs.dialog.querySelector(".submit-btn")
 
 
 
@@ -110,7 +119,11 @@ export default function displayController() {
 
 
     function setCachesFromChangeParamsForm () {
-        params.location = refs.dialog.locationInput.value
+        if (userLocation){
+            params.location = `${userLocation.latitude}%2C${userLocation.longitude}`
+        } else {
+            params.location = refs.dialog.locationInput.value
+        }
         params.IncludeDate = refs.dialog.includeDatesInput.checked
         params.date1 = refs.dialog.date1Input.value
         params.unitSystem = refs.dialog.unitsInputs.find(radioBtn => radioBtn.checked).value
@@ -134,7 +147,13 @@ export default function displayController() {
             }
 
             static datetime(wrapperElem, data){
-                wrapperElem.datetime.textContent = data.datetime
+                if (wrapperElem.matches(".weather-card")) {
+                    const date = data.datetime
+                    const day = daysArr[(new Date(date)).getDay()]
+                    wrapperElem.datetime.textContent = `${date}, ${day}`
+                } else {
+                    wrapperElem.datetime.textContent = data.datetime
+                }
             }
 
             static temp(wrapperElem, data){
@@ -146,10 +165,11 @@ export default function displayController() {
                 }
             }
 
-            static icon(wrapperElem, data){
+            static async icon(wrapperElem, data){
                 const icon = data.icon
                 if (icon === "rain"){
-                    wrapperElem.weatherIcon.style.backgroundImage = `url(${rainImg})`
+                    const {default: img} = await import("./images/rain.png")
+                    wrapperElem.weatherIcon.style.backgroundImage = `url(${img})`
                 } else if (icon === "partly-cloudy-day") {
                     wrapperElem.weatherIcon.style.backgroundImage = `url(${cloudySunnyImg})`
                 } else if (icon === "clear-day") {
@@ -188,10 +208,10 @@ export default function displayController() {
                         percentage = "%"
                     } else if (key === "humidity") {
                         conditionName = key
-                    } else if (key === "tempmax") {
-                        conditionName = "Max Temp."
                     } else if (key === "tempmin") {
                         conditionName = "Min Temp."
+                    } else if (key === "tempmax") {
+                        conditionName = "Max Temp."
                     }
                     li.textContent = `${conditionName} : ${data[key]}${percentage}`
                     wrapperElem.additionalConditionsUl.appendChild(li)
@@ -274,13 +294,9 @@ export default function displayController() {
         refs.dialog.includeDatesInput.addEventListener("change", () => {
             if (refs.dialog.includeDatesInput.checked) {                
                 refs.dialog.date1Input.removeAttribute("disabled")
-                refs.dialog.date2Input.removeAttribute("disabled")
-
             } else {
                 refs.dialog.date1Input.setAttribute("disabled", "")
                 refs.dialog.date1Input.value = ""
-                refs.dialog.date2Input.setAttribute("disabled", "")
-                refs.dialog.date2Input.value = ""
             }
         })
 
@@ -338,6 +354,34 @@ export default function displayController() {
                 }
             })
         })
+
+        refs.dialog.getUserLocationBtn.addEventListener("click", () => {
+            if (!userLocation){
+                if ("geolocation" in navigator) {
+                /* geolocation is available */
+                    navigator.geolocation.getCurrentPosition((position) => {
+                    userLocation = {
+                        latitude: position.coords.latitude, 
+                        longitude: position.coords.longitude}
+                    });
+                    refs.dialog.locationInput.removeAttribute("required")
+                    refs.dialog.locationInput.setAttribute("disabled", "")
+                    refs.dialog.getUserLocationBtn.style.backgroundColor = "rgb(117, 255, 117)"
+
+                } else {
+                /* geolocation IS NOT available */
+                return
+                } 
+            } else {
+                userLocation = null
+                refs.dialog.locationInput.removeAttribute("disabled")
+                refs.dialog.locationInput.setAttribute("required", "")
+                refs.dialog.getUserLocationBtn.style.backgroundColor = "initial"                
+            }
+
+        })
+
+
     })() 
     return {params}
 }

@@ -115,6 +115,8 @@ h1 {
     background-color: red;
     text-align: center;
     grid-column: 1/3;
+    font-size: 1.2rem;
+    padding: 8px;
 }
 
 .weather-card ul {
